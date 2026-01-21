@@ -1,0 +1,1162 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Agenda de Atendimento - Mini Sistema</title>
+  <style>
+    :root{
+      --bg:#0b1220;
+      --card:#111a2e;
+      --muted:#8ea0c7;
+      --text:#e9efff;
+      --accent:#4ea1ff;
+      --danger:#ff4e6a;
+      --ok:#26d07c;
+      --warn:#ffcc66;
+      --line:rgba(255,255,255,.10);
+      --shadow: 0 10px 30px rgba(0,0,0,.45);
+      --radius: 14px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:var(--sans);
+      background: radial-gradient(1200px 600px at 15% 10%, rgba(78,161,255,.15), transparent 60%),
+                  radial-gradient(900px 500px at 90% 30%, rgba(38,208,124,.10), transparent 60%),
+                  var(--bg);
+      color:var(--text);
+    }
+    header{
+      position:sticky; top:0; z-index:20;
+      background: rgba(11,18,32,.80);
+      backdrop-filter: blur(10px);
+      border-bottom:1px solid var(--line);
+    }
+    .wrap{max-width:1400px; margin:0 auto; padding:16px}
+    h1{margin:0 0 6px; font-size:18px; letter-spacing:.2px}
+    .sub{color:var(--muted); font-size:13px}
+    .toolbar{
+      display:flex; flex-wrap:wrap; gap:10px;
+      align-items:center; justify-content:space-between;
+      margin-top:12px;
+    }
+    .left, .right{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+    .btn{
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.04);
+      color:var(--text);
+      padding:10px 12px;
+      border-radius:12px;
+      cursor:pointer;
+      font-weight:600;
+      transition:.15s ease;
+    }
+    .btn:hover{transform:translateY(-1px); border-color:rgba(78,161,255,.35)}
+    .btn.primary{background: linear-gradient(180deg, rgba(78,161,255,.35), rgba(78,161,255,.15)); border-color:rgba(78,161,255,.45)}
+    .btn.danger{background: rgba(255,78,106,.12); border-color: rgba(255,78,106,.35)}
+    .btn.ok{background: rgba(38,208,124,.12); border-color: rgba(38,208,124,.35)}
+    .btn.small{padding:7px 10px; border-radius:10px; font-size:12px}
+    .pill{
+      display:inline-flex; gap:8px; align-items:center;
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.03);
+      padding:8px 10px; border-radius:999px;
+      color:var(--muted); font-size:12px;
+    }
+    .input, select{
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.03);
+      color:var(--text);
+      padding:10px 12px;
+      border-radius:12px;
+      outline:none;
+      min-width:220px;
+    }
+    .input::placeholder{color:rgba(142,160,199,.65)}
+    select{min-width:190px}
+    .grid{
+      display:grid;
+      grid-template-columns: 1.15fr .85fr;
+      gap:14px;
+      margin-top:16px;
+    }
+    @media (max-width:1100px){ .grid{grid-template-columns:1fr} }
+    .card{
+      background: rgba(17,26,46,.75);
+      border:1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding:14px;
+    }
+    .card h2{margin:0 0 10px; font-size:14px; color:var(--muted); letter-spacing:.2px}
+    .row{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+    .row + .row{margin-top:10px}
+    .hint{font-size:12px; color:var(--muted); line-height:1.35}
+    .tablewrap{
+      border:1px solid var(--line);
+      border-radius: var(--radius);
+      overflow:hidden;
+    }
+    table{
+      width:100%;
+      border-collapse:separate;
+      border-spacing:0;
+      font-size:12px;
+    }
+    thead th{
+      position:sticky; top:0; z-index:10;
+      background: rgba(11,18,32,.92);
+      color: rgba(233,239,255,.92);
+      border-bottom:1px solid var(--line);
+      padding:10px 10px;
+      text-align:left;
+      white-space:nowrap;
+      font-family: var(--mono);
+      font-size:11px;
+    }
+    tbody td{
+      border-bottom:1px solid rgba(255,255,255,.06);
+      padding:9px 10px;
+      vertical-align:top;
+      white-space:nowrap;
+    }
+    tbody tr:hover td{background: rgba(78,161,255,.05)}
+    .scroller{overflow:auto; max-height: 62vh;}
+    .tag{
+      display:inline-block; padding:3px 8px; border-radius:999px;
+      border:1px solid var(--line);
+      font-size:11px; font-weight:700; letter-spacing:.2px;
+      font-family: var(--mono);
+    }
+    .tag.ok{border-color: rgba(38,208,124,.40); background: rgba(38,208,124,.10); color: rgba(38,208,124,.95)}
+    .tag.warn{border-color: rgba(255,204,102,.45); background: rgba(255,204,102,.12); color: rgba(255,204,102,.95)}
+    .tag.bad{border-color: rgba(255,78,106,.45); background: rgba(255,78,106,.12); color: rgba(255,78,106,.95)}
+    .actions{display:flex; gap:8px}
+    .kpi{
+      display:grid;
+      grid-template-columns: repeat(4, minmax(0,1fr));
+      gap:10px;
+    }
+    @media (max-width:900px){ .kpi{grid-template-columns: repeat(2, minmax(0,1fr));} }
+    .k{
+      border:1px solid var(--line);
+      border-radius: 14px;
+      padding:10px 12px;
+      background: rgba(255,255,255,.03);
+    }
+    .k .label{color:var(--muted); font-size:11px}
+    .k .value{font-size:16px; font-weight:800; margin-top:2px}
+    dialog{
+      width:min(1100px, 95vw);
+      border:none;
+      border-radius: 18px;
+      padding:0;
+      box-shadow: var(--shadow);
+      background: rgba(17,26,46,.96);
+      color:var(--text);
+    }
+    dialog::backdrop{background: rgba(0,0,0,.60)}
+    .modalHead{
+      padding:14px 16px;
+      border-bottom:1px solid var(--line);
+      display:flex; justify-content:space-between; align-items:center;
+    }
+    .modalHead .title{font-weight:900; letter-spacing:.2px}
+    .modalBody{padding:14px 16px}
+    .formGrid{
+      display:grid;
+      grid-template-columns: repeat(4, minmax(0,1fr));
+      gap:12px;
+    }
+    @media (max-width:980px){ .formGrid{grid-template-columns: repeat(2, minmax(0,1fr));} }
+    @media (max-width:560px){ .formGrid{grid-template-columns: 1fr;} }
+    .field label{
+      display:block; font-size:11px; color:var(--muted);
+      margin:0 0 6px;
+      font-family: var(--mono);
+    }
+    .field input, .field select, .field textarea{
+      width:100%;
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.03);
+      color:var(--text);
+      padding:10px 12px;
+      border-radius:12px;
+      outline:none;
+    }
+    textarea{min-height: 84px; resize: vertical}
+    .modalFoot{
+      padding:14px 16px;
+      border-top:1px solid var(--line);
+      display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap;
+    }
+    .split{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:12px;
+    }
+    @media (max-width:780px){ .split{grid-template-columns:1fr} }
+    .mono{font-family: var(--mono)}
+    .muted{color:var(--muted)}
+    .tiny{font-size:11px}
+    .hr{height:1px; background: var(--line); margin:12px 0}
+  </style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Agenda de Atendimento — Mini Sistema</h1>
+    <div class="sub">Modal para inserir dados e lista abaixo com cálculos automáticos (Valor Final, Custo por Serviço e Lucro Bruto).</div>
+    <div class="toolbar">
+      <div class="left">
+        <button class="btn primary" id="btnNovo">+ Novo atendimento</button>
+        <button class="btn" id="btnCustos">Tabela de Custos</button>
+        <button class="btn" id="btnConfigNF">Config NF</button>
+        <span class="pill mono" id="pillStatus">Carregando...</span>
+      </div>
+      <div class="right">
+        <input class="input" id="q" placeholder="Buscar por nome, CPF, código, serviço..." />
+        <select id="fFinalizado">
+          <option value="all">Todos</option>
+          <option value="sim">Somente finalizados</option>
+          <option value="nao">Somente pendentes</option>
+        </select>
+        <select id="sortBy">
+          <option value="dia_hora">Ordenar: Dia + Horário</option>
+          <option value="nome">Ordenar: Nome</option>
+          <option value="mes_ano">Ordenar: Mês + Ano</option>
+          <option value="lucro">Ordenar: Lucro Bruto</option>
+        </select>
+        <button class="btn" id="btnExport">Exportar CSV</button>
+        <button class="btn" id="btnImport">Importar CSV</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="grid">
+    <section class="card">
+      <h2>Resumo</h2>
+      <div class="kpi" id="kpis"></div>
+      <div class="hr"></div>
+      <div class="hint">
+        Regras implementadas:
+        <div class="mono tiny muted">
+          • VALOR FINAL = VALOR SINAL + VALOR QUITOU<br/>
+          • CUSTO = busca pela chave SERVIÇO (cadastro na Tabela de Custos)<br/>
+          • LUCRO BRUTO = VALOR FINAL − CUSTO<br/>
+          • CÁLCULO NF (opcional) = VALOR FINAL × ALÍQUOTA (se Emissão NF = SIM)<br/>
+          • RESULTADO (opcional) = LUCRO BRUTO − CÁLCULO NF
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Operação</h2>
+      <div class="row">
+        <button class="btn ok" id="btnLimparBusca">Limpar filtros</button>
+        <button class="btn danger" id="btnReset">Zerar banco (local)</button>
+      </div>
+      <div class="row">
+        <span class="hint">
+          Tudo fica salvo no seu navegador (localStorage). Se você quiser, depois eu adapto para gravar direto no Excel/Google Sheets via Apps Script.
+        </span>
+      </div>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top:14px;">
+    <h2>Lista</h2>
+    <div class="tablewrap">
+      <div class="scroller">
+        <table id="tbl">
+          <thead>
+            <tr id="theadRow"></tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Modal Atendimento -->
+<dialog id="dlg">
+  <div class="modalHead">
+    <div class="title" id="dlgTitle">Novo atendimento</div>
+    <button class="btn small" id="btnClose">Fechar</button>
+  </div>
+  <div class="modalBody">
+    <div class="split">
+      <div>
+        <div class="formGrid" id="formGrid"></div>
+      </div>
+      <div>
+        <div class="card" style="background: rgba(255,255,255,.03); border-color: rgba(255,255,255,.10); box-shadow:none;">
+          <h2>Prévia de cálculos</h2>
+          <div class="mono tiny muted" id="calcPreview">—</div>
+          <div class="hr"></div>
+          <div class="hint">
+            Dica: cadastre os custos em <span class="mono">Tabela de Custos</span>. Ao escolher o <span class="mono">SERVIÇO</span>, o sistema sugere o <span class="mono">CUSTO</span>.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modalFoot">
+    <button class="btn danger" id="btnDelete" style="display:none;">Excluir</button>
+    <button class="btn" id="btnCancel">Cancelar</button>
+    <button class="btn primary" id="btnSave">Salvar</button>
+  </div>
+</dialog>
+
+<!-- Modal Custos -->
+<dialog id="dlgCustos">
+  <div class="modalHead">
+    <div class="title">Tabela de Custos (SERVIÇO → CUSTO)</div>
+    <button class="btn small" id="btnCloseCustos">Fechar</button>
+  </div>
+  <div class="modalBody">
+    <div class="row">
+      <input class="input" id="cServico" placeholder="Serviço (chave) — ex: ASO Admissional" style="min-width:340px" />
+      <input class="input" id="cCusto" placeholder="Custo (R$) — ex: 120,00" style="min-width:220px" />
+      <button class="btn primary" id="btnAddCusto">Adicionar / Atualizar</button>
+    </div>
+    <div class="hint" style="margin-top:10px;">
+      O sistema “procura o custo pela coluna do SERVIÇO” (equivalente à sua coluna P). Se o serviço existir aqui, ele preenche/sugere o custo automaticamente.
+    </div>
+    <div class="hr"></div>
+    <div class="tablewrap">
+      <div class="scroller" style="max-height: 45vh;">
+        <table>
+          <thead>
+            <tr>
+              <th>SERVIÇO</th>
+              <th>CUSTO</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyCustos"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<!-- Modal Config NF -->
+<dialog id="dlgNF">
+  <div class="modalHead">
+    <div class="title">Configuração de NF (opcional)</div>
+    <button class="btn small" id="btnCloseNF">Fechar</button>
+  </div>
+  <div class="modalBody">
+    <div class="hint">Se você usa NF, defina a alíquota para o cálculo automático do campo <span class="mono">CÁLCULO NF</span> quando <span class="mono">EMISSÃO NF</span> = SIM.</div>
+    <div class="row" style="margin-top:10px;">
+      <input class="input" id="nfRate" placeholder="Alíquota — ex: 0,06 (6%)" style="min-width:260px" />
+      <button class="btn primary" id="btnSaveNF">Salvar</button>
+    </div>
+    <div class="hr"></div>
+    <div class="mono tiny muted" id="nfInfo">—</div>
+  </div>
+</dialog>
+
+<input type="file" id="fileImport" accept=".csv,text/csv" style="display:none;" />
+
+<script>
+(() => {
+  // ====== Colunas exatamente como você pediu (na ordem) ======
+  const COLS = [
+    "FINALIZADO",
+    "DATA RETORNO SEM CUSTO",
+    "ENTREGA RESULT",
+    "RETORNO OK",
+    "CÓD",
+    "NOME COMPLETO DO PACIENTE",
+    "CPF",
+    "WHATSAPP",
+    "DIA",
+    "HORÁRIO",
+    "PROFISSIONAL",
+    "MÊS",
+    "ANO",
+    "TIPO DE ASO",
+    "SERVIÇO",
+    "FORMA DE PGTO",
+    "VALOR VENDA",
+    "DESCONTO",
+    "DATA SINAL",
+    "VALOR SINAL",
+    "DATA QUITOU",
+    "VALOR QUITOU",
+    "VALOR FINAL",
+    "EMISSÃO NF",
+    "CUSTO",
+    "LUCRO BRUTO",
+    "apoio",
+    "CÁLCULO NF",
+    "RESULTADO",
+    "Observação",
+    "AUX"
+  ];
+
+  // ====== Campos (modal) — alguns são calculados/automáticos ======
+  const FIELD_META = {
+    "FINALIZADO": {type:"checkbox"},
+    "DATA RETORNO SEM CUSTO": {type:"date"},
+    "ENTREGA RESULT": {type:"date"},
+    "RETORNO OK": {type:"checkbox"},
+    "CÓD": {type:"text"},
+    "NOME COMPLETO DO PACIENTE": {type:"text", required:true},
+    "CPF": {type:"text"},
+    "WHATSAPP": {type:"text"},
+    "DIA": {type:"date", required:true},
+    "HORÁRIO": {type:"time", required:true},
+    "PROFISSIONAL": {type:"text", required:true},
+    "MÊS": {type:"number"},
+    "ANO": {type:"number"},
+    "TIPO DE ASO": {type:"text"},
+    "SERVIÇO": {type:"text", required:true, datalist:"dlServicos"},
+    "FORMA DE PGTO": {type:"text"},
+    "VALOR VENDA": {type:"money"},
+    "DESCONTO": {type:"money"},
+    "DATA SINAL": {type:"date"},
+    "VALOR SINAL": {type:"money"},
+    "DATA QUITOU": {type:"date"},
+    "VALOR QUITOU": {type:"money"},
+    "VALOR FINAL": {type:"money", readonly:true},
+    "EMISSÃO NF": {type:"checkbox"},
+    "CUSTO": {type:"money", readonly:true},
+    "LUCRO BRUTO": {type:"money", readonly:true},
+    "apoio": {type:"text"},
+    "CÁLCULO NF": {type:"money", readonly:true},
+    "RESULTADO": {type:"money", readonly:true},
+    "Observação": {type:"textarea"},
+    "AUX": {type:"text", readonly:true}
+  };
+
+  // ====== Storage ======
+  const KEY_DB = "agenda_atendimentos_v1";
+  const KEY_COSTS = "agenda_custos_v1";
+  const KEY_NF = "agenda_nf_rate_v1";
+
+  const $ = (id) => document.getElementById(id);
+
+  function loadDB(){
+    try { return JSON.parse(localStorage.getItem(KEY_DB)) || []; }
+    catch { return []; }
+  }
+  function saveDB(rows){ localStorage.setItem(KEY_DB, JSON.stringify(rows)); }
+  function loadCosts(){
+    try { return JSON.parse(localStorage.getItem(KEY_COSTS)) || {}; }
+    catch { return {}; }
+  }
+  function saveCosts(map){ localStorage.setItem(KEY_COSTS, JSON.stringify(map)); }
+  function loadNFR(){
+    const v = localStorage.getItem(KEY_NF) ?? "0";
+    const n = Number(String(v).replace(",", "."));
+    return Number.isFinite(n) ? n : 0;
+  }
+  function saveNFR(v){ localStorage.setItem(KEY_NF, String(v)); }
+
+  // ====== Helpers moeda (pt-BR) ======
+  function parseMoneyBR(v){
+    if (v === null || v === undefined) return 0;
+    if (typeof v === "number") return Number.isFinite(v) ? v : 0;
+    const s = String(v).trim();
+    if (!s) return 0;
+    // remove R$, espaços e pontos de milhar; troca vírgula por ponto
+    const clean = s.replace(/[R$\s]/g, "").replace(/\./g, "").replace(",", ".");
+    const n = Number(clean);
+    return Number.isFinite(n) ? n : 0;
+  }
+  function fmtMoneyBR(n){
+    const v = Number(n);
+    if (!Number.isFinite(v)) return "";
+    return v.toLocaleString("pt-BR", {style:"currency", currency:"BRL"});
+  }
+  function fmtDateBR(iso){
+    if (!iso) return "";
+    // iso yyyy-mm-dd
+    const [y,m,d] = String(iso).split("-");
+    if (!y || !m || !d) return String(iso);
+    return `${d}/${m}/${y}`;
+  }
+  function safe(s){ return (s ?? "").toString(); }
+
+  // ====== Derivações principais ======
+  function derive(row, costsMap, nfRate){
+    const sinal = parseMoneyBR(row["VALOR SINAL"]);
+    const quitou = parseMoneyBR(row["VALOR QUITOU"]);
+    const valorFinal = sinal + quitou;
+
+    // custo por serviço (chave = SERVIÇO)
+    const serv = safe(row["SERVIÇO"]).trim();
+    const custoSug = serv && costsMap[serv] != null ? parseMoneyBR(costsMap[serv]) : 0;
+
+    // se custo veio vazio no registro, usar sugerido
+    const custo = custoSug;
+
+    const lucro = valorFinal - custo;
+
+    const emiteNF = !!row["EMISSÃO NF"];
+    const calcNF = emiteNF ? (valorFinal * nfRate) : 0;
+    const resultado = lucro - calcNF;
+
+    // AUX: status simples para ajudar organização
+    const aux = row["FINALIZADO"] ? "FINALIZADO" : "PENDENTE";
+
+    // mês/ano automáticos pelo DIA (se não preenchidos)
+    const dia = safe(row["DIA"]);
+    let mes = row["MÊS"];
+    let ano = row["ANO"];
+    if (dia && (!mes || !ano)){
+      const [y,m] = dia.split("-");
+      if (!mes && m) mes = Number(m);
+      if (!ano && y) ano = Number(y);
+    }
+
+    return {
+      ...row,
+      "VALOR FINAL": valorFinal,
+      "CUSTO": custo,
+      "LUCRO BRUTO": lucro,
+      "CÁLCULO NF": calcNF,
+      "RESULTADO": resultado,
+      "AUX": aux,
+      "MÊS": mes ?? row["MÊS"],
+      "ANO": ano ?? row["ANO"]
+    };
+  }
+
+  // ====== UI ======
+  const theadRow = $("theadRow");
+  const tbody = $("tbody");
+  const kpis = $("kpis");
+
+  function buildThead(){
+    theadRow.innerHTML = "";
+    for (const c of COLS){
+      const th = document.createElement("th");
+      th.textContent = c;
+      theadRow.appendChild(th);
+    }
+    const thA = document.createElement("th");
+    thA.textContent = "Ações";
+    theadRow.appendChild(thA);
+  }
+
+  // Modal fields
+  const dlg = $("dlg");
+  const dlgTitle = $("dlgTitle");
+  const formGrid = $("formGrid");
+  const calcPreview = $("calcPreview");
+  const btnDelete = $("btnDelete");
+
+  let editingId = null;
+
+  function buildForm(costsMap){
+    formGrid.innerHTML = "";
+
+    // datalist de serviços
+    const dl = document.createElement("datalist");
+    dl.id = "dlServicos";
+    Object.keys(costsMap).sort((a,b)=>a.localeCompare(b)).forEach(s=>{
+      const opt = document.createElement("option");
+      opt.value = s;
+      dl.appendChild(opt);
+    });
+    formGrid.appendChild(dl);
+
+    // ordem de campos no modal (mais “programa”)
+    const order = [
+      "FINALIZADO","RETORNO OK","EMISSÃO NF",
+      "CÓD","NOME COMPLETO DO PACIENTE","CPF","WHATSAPP",
+      "DIA","HORÁRIO","PROFISSIONAL",
+      "TIPO DE ASO","SERVIÇO","FORMA DE PGTO",
+      "VALOR VENDA","DESCONTO",
+      "DATA SINAL","VALOR SINAL",
+      "DATA QUITOU","VALOR QUITOU",
+      "DATA RETORNO SEM CUSTO","ENTREGA RESULT",
+      "Observação"
+    ];
+
+    for (const name of order){
+      const meta = FIELD_META[name];
+      const wrap = document.createElement("div");
+      wrap.className = "field";
+      const label = document.createElement("label");
+      label.textContent = name;
+      wrap.appendChild(label);
+
+      let el;
+      if (meta.type === "textarea"){
+        el = document.createElement("textarea");
+      } else if (meta.type === "checkbox"){
+        el = document.createElement("input");
+        el.type = "checkbox";
+        el.style.transform = "scale(1.15)";
+      } else {
+        el = document.createElement("input");
+        el.type = meta.type === "money" ? "text" : meta.type;
+        if (meta.datalist) el.setAttribute("list", meta.datalist);
+      }
+      el.id = "f_" + name;
+      if (meta.required) el.required = true;
+      if (meta.readonly) el.readOnly = true;
+      if (meta.type === "money") el.placeholder = "0,00";
+
+      wrap.appendChild(el);
+      formGrid.appendChild(wrap);
+    }
+  }
+
+  function formGet(){
+    const row = {};
+    for (const c of COLS){
+      const meta = FIELD_META[c];
+      const el = document.querySelector("#f_" + CSS.escape(c));
+      if (!el) continue;
+      if (meta.type === "checkbox") row[c] = el.checked;
+      else row[c] = el.value;
+    }
+    return row;
+  }
+
+  function formSet(row){
+    for (const c of COLS){
+      const meta = FIELD_META[c];
+      const el = document.querySelector("#f_" + CSS.escape(c));
+      if (!el) continue;
+      if (meta.type === "checkbox") el.checked = !!row[c];
+      else if (meta.type === "money" && typeof row[c] === "number") el.value = fmtMoneyBR(row[c]).replace("R$", "").trim();
+      else el.value = row[c] ?? "";
+    }
+  }
+
+  function validateForm(){
+    const required = Object.entries(FIELD_META).filter(([k,v]) => v.required).map(([k])=>k);
+    for (const r of required){
+      const el = document.querySelector("#f_" + CSS.escape(r));
+      if (!el) continue;
+      const meta = FIELD_META[r];
+      const ok = meta.type === "checkbox" ? true : !!String(el.value || "").trim();
+      if (!ok){
+        el.focus();
+        alert("Preencha o campo obrigatório: " + r);
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function updatePreview(){
+    const costsMap = loadCosts();
+    const nfRate = loadNFR();
+    const raw = formGet();
+
+    // normalizar money digitado
+    raw["VALOR SINAL"] = parseMoneyBR(raw["VALOR SINAL"]);
+    raw["VALOR QUITOU"] = parseMoneyBR(raw["VALOR QUITOU"]);
+    raw["VALOR VENDA"] = parseMoneyBR(raw["VALOR VENDA"]);
+    raw["DESCONTO"] = parseMoneyBR(raw["DESCONTO"]);
+
+    const d = derive(raw, costsMap, nfRate);
+
+    // escreve campos calculados na UI (readOnly)
+    const setMoney = (name, n) => {
+      const el = document.querySelector("#f_" + CSS.escape(name));
+      if (el) el.value = fmtMoneyBR(n).replace("R$", "").trim();
+    };
+    setMoney("VALOR FINAL", d["VALOR FINAL"]);
+    setMoney("CUSTO", d["CUSTO"]);
+    setMoney("LUCRO BRUTO", d["LUCRO BRUTO"]);
+    setMoney("CÁLCULO NF", d["CÁLCULO NF"]);
+    setMoney("RESULTADO", d["RESULTADO"]);
+
+    const elAUX = document.querySelector("#f_" + CSS.escape("AUX"));
+    if (elAUX) elAUX.value = d["AUX"];
+
+    calcPreview.innerHTML =
+      `VALOR SINAL: ${fmtMoneyBR(d["VALOR SINAL"] || 0)}\n` +
+      `VALOR QUITOU: ${fmtMoneyBR(d["VALOR QUITOU"] || 0)}\n` +
+      `VALOR FINAL (sinal + quitou): ${fmtMoneyBR(d["VALOR FINAL"] || 0)}\n\n` +
+      `SERVIÇO: ${safe(d["SERVIÇO"]).trim() || "—"}\n` +
+      `CUSTO (por serviço): ${fmtMoneyBR(d["CUSTO"] || 0)}\n` +
+      `LUCRO BRUTO: ${fmtMoneyBR(d["LUCRO BRUTO"] || 0)}\n\n` +
+      `EMISSÃO NF: ${d["EMISSÃO NF"] ? "SIM" : "NÃO"}\n` +
+      `ALÍQUOTA NF: ${(loadNFR()*100).toFixed(2)}%\n` +
+      `CÁLCULO NF: ${fmtMoneyBR(d["CÁLCULO NF"] || 0)}\n` +
+      `RESULTADO: ${fmtMoneyBR(d["RESULTADO"] || 0)}\n\n` +
+      `AUX: ${d["AUX"]}`;
+  }
+
+  function openNew(){
+    editingId = null;
+    btnDelete.style.display = "none";
+    dlgTitle.textContent = "Novo atendimento";
+    buildForm(loadCosts());
+    formSet({});
+    updatePreview();
+    dlg.showModal();
+
+    // listeners para preview
+    dlg.querySelectorAll("input, textarea, select").forEach(el=>{
+      el.addEventListener("input", updatePreview);
+      el.addEventListener("change", updatePreview);
+    });
+  }
+
+  function openEdit(id){
+    const db = loadDB();
+    const row = db.find(x => x.__id === id);
+    if (!row) return;
+
+    editingId = id;
+    btnDelete.style.display = "inline-block";
+    dlgTitle.textContent = "Editar atendimento";
+    buildForm(loadCosts());
+    formSet(row);
+    updatePreview();
+    dlg.showModal();
+
+    dlg.querySelectorAll("input, textarea, select").forEach(el=>{
+      el.addEventListener("input", updatePreview);
+      el.addEventListener("change", updatePreview);
+    });
+  }
+
+  function closeDlg(){ dlg.close(); }
+
+  function upsert(){
+    if (!validateForm()) return;
+
+    const costsMap = loadCosts();
+    const nfRate = loadNFR();
+
+    const raw = formGet();
+
+    // normalizar money como número antes de derivar/salvar
+    raw["VALOR SINAL"] = parseMoneyBR(raw["VALOR SINAL"]);
+    raw["VALOR QUITOU"] = parseMoneyBR(raw["VALOR QUITOU"]);
+    raw["VALOR VENDA"] = parseMoneyBR(raw["VALOR VENDA"]);
+    raw["DESCONTO"] = parseMoneyBR(raw["DESCONTO"]);
+
+    const row = derive(raw, costsMap, nfRate);
+
+    const db = loadDB();
+    const now = Date.now();
+
+    if (editingId){
+      const idx = db.findIndex(x => x.__id === editingId);
+      if (idx >= 0){
+        db[idx] = { ...db[idx], ...row, __updatedAt: now };
+      }
+    } else {
+      db.push({ ...row, __id: crypto.randomUUID(), __createdAt: now, __updatedAt: now });
+    }
+
+    saveDB(db);
+    closeDlg();
+    render();
+  }
+
+  function del(){
+    if (!editingId) return;
+    if (!confirm("Excluir este registro?")) return;
+
+    const db = loadDB().filter(x => x.__id !== editingId);
+    saveDB(db);
+    closeDlg();
+    render();
+  }
+
+  // ====== Render tabela, filtros e KPIs ======
+  function passesFilter(row){
+    const q = safe($("q").value).trim().toLowerCase();
+    const f = $("fFinalizado").value;
+
+    if (f === "sim" && !row["FINALIZADO"]) return false;
+    if (f === "nao" && row["FINALIZADO"]) return false;
+
+    if (!q) return true;
+    const hay = COLS.map(c => safe(row[c])).join(" ").toLowerCase();
+    return hay.includes(q);
+  }
+
+  function compareSort(a,b){
+    const s = $("sortBy").value;
+
+    const diaA = safe(a["DIA"]);
+    const diaB = safe(b["DIA"]);
+    const hA = safe(a["HORÁRIO"]);
+    const hB = safe(b["HORÁRIO"]);
+
+    if (s === "dia_hora"){
+      if (diaA !== diaB) return diaA.localeCompare(diaB);
+      return hA.localeCompare(hB);
+    }
+    if (s === "nome"){
+      return safe(a["NOME COMPLETO DO PACIENTE"]).localeCompare(safe(b["NOME COMPLETO DO PACIENTE"]));
+    }
+    if (s === "mes_ano"){
+      const aa = Number(a["ANO"]||0), bb = Number(b["ANO"]||0);
+      if (aa !== bb) return aa - bb;
+      return Number(a["MÊS"]||0) - Number(b["MÊS"]||0);
+    }
+    if (s === "lucro"){
+      return Number(b["LUCRO BRUTO"]||0) - Number(a["LUCRO BRUTO"]||0);
+    }
+    return 0;
+  }
+
+  function tagFor(row){
+    const fin = !!row["FINALIZADO"];
+    const lucro = Number(row["LUCRO BRUTO"] || 0);
+    if (fin) return `<span class="tag ok">FINALIZADO</span>`;
+    if (!fin && lucro > 0) return `<span class="tag warn">PENDENTE</span>`;
+    return `<span class="tag bad">PENDENTE</span>`;
+  }
+
+  function renderKPI(rows){
+    const total = rows.length;
+    const fin = rows.filter(r => r["FINALIZADO"]).length;
+    const pend = total - fin;
+
+    const sumFinal = rows.reduce((acc,r)=>acc + Number(r["VALOR FINAL"]||0), 0);
+    const sumLucro = rows.reduce((acc,r)=>acc + Number(r["LUCRO BRUTO"]||0), 0);
+    const sumNF = rows.reduce((acc,r)=>acc + Number(r["CÁLCULO NF"]||0), 0);
+
+    kpis.innerHTML = "";
+    const items = [
+      ["Registros", total],
+      ["Finalizados", fin],
+      ["Pendentes", pend],
+      ["Valor Final (total)", fmtMoneyBR(sumFinal)],
+      ["Lucro Bruto (total)", fmtMoneyBR(sumLucro)],
+      ["Cálculo NF (total)", fmtMoneyBR(sumNF)],
+      ["Resultado (total)", fmtMoneyBR(sumLucro - sumNF)],
+      ["Alíquota NF", (loadNFR()*100).toFixed(2) + "%"]
+    ];
+
+    for (const [label, value] of items){
+      const d = document.createElement("div");
+      d.className = "k";
+      d.innerHTML = `<div class="label">${label}</div><div class="value">${value}</div>`;
+      kpis.appendChild(d);
+    }
+  }
+
+  function render(){
+    const db = loadDB();
+
+    // Re-derivar tudo (garante consistência mesmo se mudar custos ou NF)
+    const costsMap = loadCosts();
+    const nfRate = loadNFR();
+    const re = db.map(r => ({...r, ...derive(r, costsMap, nfRate)}));
+    saveDB(re);
+
+    const visible = re.filter(passesFilter).sort(compareSort);
+
+    $("pillStatus").textContent = `Registros: ${re.length} | Visíveis: ${visible.length} | Custos: ${Object.keys(costsMap).length} | NF: ${(nfRate*100).toFixed(2)}%`;
+
+    tbody.innerHTML = "";
+    for (const row of visible){
+      const tr = document.createElement("tr");
+      for (const c of COLS){
+        const td = document.createElement("td");
+
+        // Formata alguns campos
+        if (c === "FINALIZADO"){
+          td.innerHTML = row[c] ? `<span class="tag ok">SIM</span>` : `<span class="tag warn">NÃO</span>`;
+        } else if (c === "RETORNO OK" || c === "EMISSÃO NF"){
+          td.innerHTML = row[c] ? `<span class="tag ok">SIM</span>` : `<span class="tag warn">NÃO</span>`;
+        } else if (["VALOR VENDA","DESCONTO","VALOR SINAL","VALOR QUITOU","VALOR FINAL","CUSTO","LUCRO BRUTO","CÁLCULO NF","RESULTADO"].includes(c)){
+          td.textContent = fmtMoneyBR(Number(row[c]||0));
+        } else if (["DIA","DATA SINAL","DATA QUITOU","ENTREGA RESULT","DATA RETORNO SEM CUSTO"].includes(c)){
+          td.textContent = fmtDateBR(row[c]);
+        } else if (c === "AUX"){
+          td.innerHTML = tagFor(row);
+        } else {
+          td.textContent = safe(row[c]);
+        }
+        tr.appendChild(td);
+      }
+
+      // ações
+      const tdA = document.createElement("td");
+      tdA.innerHTML = `
+        <div class="actions">
+          <button class="btn small" data-edit="${row.__id}">Editar</button>
+          <button class="btn small danger" data-del="${row.__id}">Excluir</button>
+        </div>
+      `;
+      tr.appendChild(tdA);
+
+      tbody.appendChild(tr);
+    }
+
+    // ações do tbody
+    tbody.querySelectorAll("[data-edit]").forEach(b=>{
+      b.addEventListener("click", () => openEdit(b.getAttribute("data-edit")));
+    });
+    tbody.querySelectorAll("[data-del]").forEach(b=>{
+      b.addEventListener("click", () => {
+        const id = b.getAttribute("data-del");
+        if (!confirm("Excluir este registro?")) return;
+        saveDB(loadDB().filter(x => x.__id !== id));
+        render();
+      });
+    });
+
+    renderKPI(re);
+    renderCustos();
+    renderNFInfo();
+  }
+
+  // ====== Custos ======
+  const dlgCustos = $("dlgCustos");
+  function renderCustos(){
+    const map = loadCosts();
+    const tbodyCustos = $("tbodyCustos");
+    tbodyCustos.innerHTML = "";
+    Object.keys(map).sort((a,b)=>a.localeCompare(b)).forEach(serv=>{
+      const tr = document.createElement("tr");
+      const td1 = document.createElement("td"); td1.textContent = serv;
+      const td2 = document.createElement("td"); td2.textContent = fmtMoneyBR(parseMoneyBR(map[serv]));
+      const td3 = document.createElement("td");
+      td3.innerHTML = `<button class="btn small" data-editc="${serv}">Editar</button>
+                       <button class="btn small danger" data-delc="${serv}">Excluir</button>`;
+      tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3);
+      tbodyCustos.appendChild(tr);
+    });
+
+    tbodyCustos.querySelectorAll("[data-editc]").forEach(b=>{
+      b.addEventListener("click", ()=>{
+        const serv = b.getAttribute("data-editc");
+        $("cServico").value = serv;
+        $("cCusto").value = String(loadCosts()[serv]).replace(".", ",");
+      });
+    });
+    tbodyCustos.querySelectorAll("[data-delc]").forEach(b=>{
+      b.addEventListener("click", ()=>{
+        const serv = b.getAttribute("data-delc");
+        if (!confirm("Excluir custo do serviço: " + serv + "?")) return;
+        const map = loadCosts();
+        delete map[serv];
+        saveCosts(map);
+        render();
+      });
+    });
+  }
+
+  function openCustos(){ dlgCustos.showModal(); }
+  function closeCustos(){ dlgCustos.close(); }
+
+  $("btnAddCusto").addEventListener("click", ()=>{
+    const serv = $("cServico").value.trim();
+    const custo = parseMoneyBR($("cCusto").value);
+    if (!serv){ alert("Informe o SERVIÇO."); return; }
+    const map = loadCosts();
+    map[serv] = custo;
+    saveCosts(map);
+    $("cServico").value = "";
+    $("cCusto").value = "";
+    render();
+  });
+
+  // ====== NF ======
+  const dlgNF = $("dlgNF");
+  function openNF(){
+    $("nfRate").value = String(loadNFR()).replace(".", ",");
+    dlgNF.showModal();
+    renderNFInfo();
+  }
+  function closeNF(){ dlgNF.close(); }
+
+  function renderNFInfo(){
+    const r = loadNFR();
+    $("nfInfo").textContent = `Alíquota atual: ${(r*100).toFixed(2)}% (valor interno = ${r})`;
+  }
+
+  $("btnSaveNF").addEventListener("click", ()=>{
+    const v = $("nfRate").value.trim();
+    const n = Number(v.replace(",", "."));
+    if (!Number.isFinite(n) || n < 0 || n > 1){
+      alert("Informe uma alíquota entre 0 e 1 (ex.: 0,06 para 6%).");
+      return;
+    }
+    saveNFR(n);
+    render();
+    dlgNF.close();
+  });
+
+  // ====== CSV Export/Import ======
+  function toCSV(rows){
+    // separador ; (Excel PT-BR)
+    const sep = ";";
+    const header = [...COLS].join(sep);
+    const lines = [header];
+
+    for (const r of rows){
+      const vals = COLS.map(c=>{
+        let v = r[c];
+        if (["VALOR VENDA","DESCONTO","VALOR SINAL","VALOR QUITOU","VALOR FINAL","CUSTO","LUCRO BRUTO","CÁLCULO NF","RESULTADO"].includes(c)){
+          // exporta número com vírgula
+          v = Number(v||0).toFixed(2).replace(".", ",");
+        } else if (typeof v === "boolean"){
+          v = v ? "SIM" : "NÃO";
+        } else {
+          v = safe(v);
+        }
+        // aspas para segurança
+        v = String(v).replace(/"/g, '""');
+        return `"${v}"`;
+      });
+      lines.push(vals.join(sep));
+    }
+    return lines.join("\n");
+  }
+
+  function download(name, text){
+    const blob = new Blob([text], {type:"text/csv;charset=utf-8"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function parseCSV(text){
+    // parser simples para CSV com ; e aspas
+    const sep = ";";
+    const rows = [];
+    const lines = text.split(/\r?\n/).filter(l => l.trim().length);
+    if (!lines.length) return [];
+    const header = splitCSVLine(lines[0], sep).map(x=>x.trim());
+    const idx = {};
+    header.forEach((h,i)=>idx[h]=i);
+
+    for (let i=1;i<lines.length;i++){
+      const parts = splitCSVLine(lines[i], sep);
+      const r = {};
+      for (const c of COLS){
+        const p = parts[idx[c]];
+        let v = p ?? "";
+        v = v.replace(/^"|"$/g, "").replace(/""/g, '"');
+
+        if (["FINALIZADO","RETORNO OK","EMISSÃO NF"].includes(c)){
+          r[c] = String(v).toUpperCase().includes("SIM");
+        } else if (["VALOR VENDA","DESCONTO","VALOR SINAL","VALOR QUITOU","VALOR FINAL","CUSTO","LUCRO BRUTO","CÁLCULO NF","RESULTADO"].includes(c)){
+          r[c] = parseMoneyBR(String(v));
+        } else {
+          r[c] = v;
+        }
+      }
+      r.__id = crypto.randomUUID();
+      r.__createdAt = Date.now();
+      r.__updatedAt = Date.now();
+      rows.push(r);
+    }
+    return rows;
+  }
+
+  function splitCSVLine(line, sep){
+    const out = [];
+    let cur = "";
+    let inQ = false;
+    for (let i=0;i<line.length;i++){
+      const ch = line[i];
+      if (ch === '"'){
+        if (inQ && line[i+1] === '"'){ cur += '"'; i++; }
+        else inQ = !inQ;
+      } else if (ch === sep && !inQ){
+        out.push(cur);
+        cur = "";
+      } else {
+        cur += ch;
+      }
+    }
+    out.push(cur);
+    return out;
+  }
+
+  // ====== Eventos ======
+  $("btnNovo").addEventListener("click", openNew);
+  $("btnClose").addEventListener("click", closeDlg);
+  $("btnCancel").addEventListener("click", closeDlg);
+  $("btnSave").addEventListener("click", upsert);
+  $("btnDelete").addEventListener("click", del);
+
+  $("btnCustos").addEventListener("click", openCustos);
+  $("btnCloseCustos").addEventListener("click", closeCustos);
+
+  $("btnConfigNF").addEventListener("click", openNF);
+  $("btnCloseNF").addEventListener("click", closeNF);
+
+  $("q").addEventListener("input", render);
+  $("fFinalizado").addEventListener("change", render);
+  $("sortBy").addEventListener("change", render);
+
+  $("btnLimparBusca").addEventListener("click", ()=>{
+    $("q").value = "";
+    $("fFinalizado").value = "all";
+    $("sortBy").value = "dia_hora";
+    render();
+  });
+
+  $("btnReset").addEventListener("click", ()=>{
+    if (!confirm("Isso vai apagar TODOS os registros salvos neste navegador. Continuar?")) return;
+    localStorage.removeItem(KEY_DB);
+    render();
+  });
+
+  $("btnExport").addEventListener("click", ()=>{
+    const db = loadDB();
+    const costsMap = loadCosts();
+    const nfRate = loadNFR();
+    const re = db.map(r => ({...r, ...derive(r, costsMap, nfRate)}));
+    const csv = toCSV(re);
+    const stamp = new Date().toISOString().slice(0,10);
+    download(`AGENDA_EXPORT_${stamp}.csv`, csv);
+  });
+
+  $("btnImport").addEventListener("click", ()=>{
+    $("fileImport").click();
+  });
+
+  $("fileImport").addEventListener("change", async (e)=>{
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    const imported = parseCSV(text);
+    if (!imported.length){ alert("CSV vazio ou inválido."); return; }
+    const db = loadDB();
+    saveDB(db.concat(imported));
+    e.target.value = "";
+    render();
+    alert("Importação concluída: " + imported.length + " registros.");
+  });
+
+  // ====== Init ======
+  buildThead();
+
+  // Seed básico de custos (opcional) — pode remover
+  const seed = loadCosts();
+  if (!Object.keys(seed).length){
+    saveCosts({
+      "ASO Admissional": 0,
+      "ASO Demissional": 0
+    });
+  }
+  render();
+})();
+</script>
+</body>
+</html>
